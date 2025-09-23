@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
-
-import 'home_layout.dart';
-
+import 'package:to_doapp/home_layout.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:to_doapp/observe.dart';
+import 'package:to_doapp/shared/todo_cubit.dart';
 void main() {
-  runApp(const MyApp());
+  Bloc.observer=MyBlocObserver();
+  runApp( MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    
+    return BlocProvider(
+      create: (context) => TodoCubit()..createDatabase(),
+   child:MaterialApp(
+      
       debugShowCheckedModeBanner: false,
-    home: Home_layout(),
+    home: HomeLayout(),
+    ),
     );
   }
 }
