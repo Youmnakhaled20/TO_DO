@@ -16,64 +16,85 @@ class _TasksState extends State<Tasks> {
       listener: (context, state) {},
       builder: (context, state) {
         var cubit = TodoCubit.get(context);
+        List<Map> filteredTasks = [];
+        if (cubit.CurrentIndex == 0) {
+          filteredTasks =
+              cubit.tasks.where((task) => task['status'] == 'new').toList();
+        } else if (cubit.CurrentIndex == 1) {
+          filteredTasks =
+              cubit.doneTasks.where((task) => task['status'] == 'done').toList();
+        } else {
+          filteredTasks = cubit.archivedTasks
+              .where((task) => task['status'] == 'archived')
+              .toList();
+        }
 
-        if (cubit.tasks.isEmpty) {
+        if (filteredTasks.isEmpty) {
           return const Center(child: Text("No Tasks Yet"));
         }
 
         return ListView.separated(
-          itemBuilder: (context, index) => taskItem(cubit.tasks[index]),
-          separatorBuilder: (context, index) => Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Container(
-              height: 1,
-              width: double.infinity,
-              color: Colors.purple,
-            ),
-          ),
-          itemCount: cubit.tasks.length,
+          itemBuilder: (context, index) =>
+              taskItem(filteredTasks[index], cubit),
+          separatorBuilder: (context, index) => Divider(color: Colors.purple),
+          itemCount: filteredTasks.length,
         );
       },
     );
   }
 }
 
-Widget taskItem(Map model) {
-  return Padding(
-    padding: EdgeInsets.all(12.0),
-
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CircleAvatar(
-          radius: 40,
-          backgroundColor: Colors.purple,
-          child: Text(
-            "${model["time"]}",
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 22,
-            ),
-            textAlign: TextAlign.center,
+Widget taskItem(Map model, TodoCubit cubit) {
+  return Dismissible(
+    key: Key(model['id'].toString()),
+    direction: DismissDirection.endToStart,
+    onDismissed: (direction) {
+      cubit.deleteTask(id: model['id']);
+    },
+    background: Container(
+      color: Colors.red,
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: const Icon(Icons.delete, color: Colors.white),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(12.0),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: Colors.purple,
+            child: Text("${model["time"]}", style: TextStyle(color: Colors.white)),
           ),
-        ),
-        SizedBox(width: 16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "${model["title"]}",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("${model["title"]}",
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                const SizedBox(height: 8),
+                Text("${model["date"]}",
+                    style: const TextStyle(color: Colors.black54, fontSize: 16)),
+              ],
             ),
-            SizedBox(height: 8),
-            Text(
-              "${model["date"]}",
-              style: TextStyle(color: Colors.black54, fontSize: 16),
-            ),
-          ],
-        ),
-      ],
+          ),
+          IconButton(
+            icon: const Icon(Icons.archive),
+            onPressed: () {
+              cubit.updateTaskStatus(id: model['id'], status: 'archived');
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.check_box_outlined),
+            color: Colors.green,
+            onPressed: () {
+              cubit.updateTaskStatus(id: model['id'], status: 'done');
+            },
+          ),
+        ],
+      ),
     ),
   );
 }
+
